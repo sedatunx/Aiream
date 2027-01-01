@@ -22,18 +22,40 @@ Material 3 Expressive tasarım diliyle Android için özenle geliştirildi.
 
 ---
 
+## İndirme ve Kurulum
+
+1. Bu deponun sağ tarafındaki **Releases** bölümüne girin.
+2. En güncel sürüm (**`v1.0`**) altındaki **Assets** kısmından **`Aiream-v1.0.apk`** dosyasını indirin.
+3. İndirilen APK dosyasını Android 8.0 veya üzeri cihazınızda açıp kurun.
+   *(İlk kurulumda sistem "Bilinmeyen uygulamaları yükle" izni isteyebilir.)*
+
+> **Gizlilik:** Aiream'da hesap oluşturma, reklam, analitik veya bulut senkronizasyonu yoktur. Favorileriniz, özel listeleriniz ve tema tercihleriniz yalnızca cihazınızda saklanır.
+
+---
+
+## Ekran Görüntüleri
+
+<div align="center">
+
+| İstasyonlar | Oynatıcı | Favoriler & Listeler | Ayarlar |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screen-stations.png" alt="İstasyonlar Ekranı" width="210" /> | <img src="docs/screen-player.png" alt="Tam Ekran Oynatıcı" width="210" /> | <img src="docs/screen-favorites.png" alt="Favoriler ve Özel Listeler" width="210" /> | <img src="docs/screen-settings.png" alt="Ayarlar ve Temalar" width="210" /> |
+
+</div>
+
+---
+
 ## Öne Çıkan Özellikler
 
 | Özellik | Açıklama |
 | :--- | :--- |
-| **590 Türkçe İstasyon** | Dahili `radyolar_tr.json` listesiyle anında açılan geniş radyo arşivi |
+| **590 Türkçe İstasyon** | Dahili radyo listesiyle anında açılan geniş Türkçe radyo arşivi |
 | **Türkçe Duyarlı Arama** | `ı/i`, `ş/s`, `ç/c`, `ğ/g`, `ö/o`, `ü/u` eşleşmesi ve `tr-TR` alfabetik sıralama; açılışta klavyeyi otomatik açmayan sakin başlangıç |
-| **Favoriler ve Özel Listeler** | Favori istasyonların yanında kendi çalma listelerini oluşturma, yeniden adlandırma, silme ve toplu istasyon ekleme |
-| **Kesintisiz Arka Plan Yayını** | AndroidX Media3 (`MediaSessionService`) ile HLS (`.m3u8`), MP3/AAC, `.m3u` ve `.pls` desteği; ağ dönüşünde otomatik yeniden bağlanma |
-| **Canlı Yayın Kalitesi** | Oynatma ekranında aktif yayının gerçek kodek, bit hızı ve örnekleme hızını gösterme |
-| **Akıllı Bildirim ve Kilit Ekranı** | İstasyon değiştirirken kapanıp açılmayan bildirim paneli; kilit ekranını kaplamayan dengeli kapak görünümü |
-| **Uyku Zamanlayıcısı** | 15 / 30 / 60 / 90 dakika ve iptal seçenekleriyle canlı geri sayım; ekran kapalıyken serviste güvenilir kapanış |
-| **Tam Gizlilik** | Hesap, reklam, analitik, bulut senkronu veya otomatik yedekleme yok; tüm tercihler ve listeler yalnızca cihazda (DataStore) saklanır |
+| **Favoriler ve Özel Listeler** | Favorilere eklemenin yanında kendi çalma listelerinizi oluşturma, yeniden adlandırma, silme ve toplu istasyon seçimi |
+| **Kesintisiz Arka Plan Yayını** | AndroidX Media3 ile HLS (`.m3u8`), MP3/AAC, `.m3u` ve `.pls` desteği; bağlantı koptuğunda otomatik yeniden deneme |
+| **Canlı Yayın Kalitesi** | Oynatıcı ekranında aktif yayının gerçek kodek, bit hızı ve örnekleme hızını gösterme |
+| **Bildirim ve Kilit Ekranı** | İstasyon değiştirirken kapanıp açılmayan medya bildirimi; kilit ekranını tamamen kaplamayan dengeli kapak görünümü |
+| **Uyku Zamanlayıcısı** | 15 / 30 / 60 / 90 dakika ve iptal seçenekleriyle canlı geri sayım; ekran kapalıyken güvenilir kapanış |
 
 ---
 
@@ -43,9 +65,9 @@ Material 3 Expressive tasarım diliyle Android için özenle geliştirildi.
   <img src="docs/covers.jpg" alt="Aiream Prosedürel Kapak Galerisi" width="100%" />
 </div>
 
-- Her radyo istasyonu için `stream_url` tabanlı, **deterministik ve benzersiz geometrik kapak** üretilir — internetten kapak indirmeye gerek kalmaz.
-- Listelerde, mini oynatıcıda ve liste pencerelerinde uygulama ikonuyla birebir aynı **8 yapraklı yumuşak dalgalı rozet çerçeve** kullanılır.
-- Tam ekran oynatıcı, çalan istasyonun kapağından üretilen **çizgisiz ve yumuşak ortam ışığı geçişleriyle** (dithering destekli) renklenir.
+- Her istasyon için yayın adresine (`stream_url`) bağlı **benzersiz geometrik kapak** otomatik üretilir; ekstra kapak indirmesi yapılmaz.
+- Listelerde, mini oynatıcıda ve liste pencerelerinde uygulama ikonuyla aynı **8 yapraklı yumuşak dalgalı rozet çerçeve** kullanılır.
+- Tam ekran oynatıcı, çalan istasyonun kapağından türetilen **yumuşak ve çizgisiz ortam ışığı geçişleriyle** renklenir.
 
 ---
 
@@ -55,15 +77,9 @@ Material 3 Expressive tasarım diliyle Android için özenle geliştirildi.
   <img src="docs/themes.jpg" alt="Aiream Tema Paletleri" width="100%" />
 </div>
 
-**Görünüm Modları**
-- **Sistem** · **Açık** · **Koyu** · **OLED Siyah** (`#000000` gerçek siyah)
-
-**Renk Paletleri**
-- **Aiream** *(Varsayılan)* — Gece mürdümü, canlı mercan ve gün batımı tonları
-- **Mor** · **Mavi** · **Yeşil** · **Turuncu** · **Kırmızı**
-- **Dinamik** — Android 12+ duvar kağıdı renkleriyle otomatik uyum
-
-Alt sistem gezinme ve durum çubuğu renkleri seçili temaya göre anlık olarak uyum sağlar.
+- **Görünüm Modları:** Sistem · Açık · Koyu · **OLED Siyah** (`#000000` gerçek siyah)
+- **Renk Paletleri:** **Aiream** *(Varsayılan)* · Mor · Mavi · Yeşil · Turuncu · Kırmızı · **Dinamik** *(Android 12+)*
+- Durum ve gezinme çubuğu renkleri seçilen temaya otomatik uyum sağlar.
 
 ---
 
@@ -79,15 +95,16 @@ Alt sistem gezinme ve durum çubuğu renkleri seçili temaya göre anlık olarak
 
 ---
 
-## GitHub Actions ile İmzalı Release APK Üretimi
+## Geliştiriciler İçin
 
-`main` dalına her gönderimde `.github/workflows/release.yml` otomatik olarak **R8 ile küçültülmüş imzalı release APK** üretir ve **Actions** sekmesindeki ilgili çalıştırmanın **Artifacts** bölümüne yükler.
+<details>
+<summary><b>GitHub Actions ile otomatik Release APK derleme ve imzalama</b></summary>
 
-> **Not:** Secrets tanımlanmamışsa workflow geçici bir anahtar üretip imzalar (güncellemeden önce eski uygulamayı kaldırmanız gerekir). APK artifact'i **1 gün** saklanır.
+<br />
 
-### 1. Kalıcı keystore oluşturun
+`main` dalına her gönderimde `.github/workflows/release.yml` otomatik olarak **R8 ile küçültülmüş imzalı release APK** üretir, hem çalıştırmanın **Artifacts** bölümüne (1 gün saklanır) hem de **Releases** altındaki **`v1.0`** sürümüne **`Aiream-v1.0.apk`** olarak ekler.
 
-Bilgisayarınızda JDK kuruluysa terminalde şu komutu çalıştırın:
+#### 1. Kalıcı keystore oluşturun
 
 ```bash
 keytool -genkeypair -v \
@@ -98,9 +115,9 @@ keytool -genkeypair -v \
   -alias upload
 ```
 
-> **`aiream-release.jks` dosyasını asla GitHub deposuna yüklemeyin!** Güvenli bir yerde yedekleyin.
+> **`aiream-release.jks` dosyasını asla depoya yüklemeyin!** Güvenli bir yerde yedekleyin.
 
-### 2. Keystore dosyasını Base64'e çevirin
+#### 2. Keystore dosyasını Base64'e çevirin
 
 **Linux / macOS:**
 ```bash
@@ -112,21 +129,23 @@ base64 -i aiream-release.jks | tr -d '\n'
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("aiream-release.jks"))
 ```
 
-### 3. GitHub Secrets değerlerini ekleyin
+#### 3. GitHub Secrets değerlerini ekleyin
 
-Depoda **Settings → Secrets and variables → Actions → New repository secret** yolunu izleyerek aşağıdaki 4 gizli değişkeni ekleyin:
+Depoda **Settings → Secrets and variables → Actions → New repository secret** yolunu izleyerek şu 4 gizli değişkeni tanımlayın:
 
 | Secret adı | Değer |
 | :--- | :--- |
 | `KEYSTORE_BASE64` | 2. adımda elde ettiğiniz Base64 metni |
-| `KEYSTORE_PASSWORD` | Keystore oluştururken belirlediğiniz şifre |
-| `KEY_ALIAS` | Anahtar takma adı (yukarıdaki örnekte `upload`) |
-| `KEY_PASSWORD` | Anahtar şifresi (genellikle keystore şifresiyle aynıdır) |
+| `KEYSTORE_PASSWORD` | Keystore şifresi |
+| `KEY_ALIAS` | Anahtar takma adı (örnekte `upload`) |
+| `KEY_PASSWORD` | Anahtar şifresi |
 
-Bu değerler eklendikten sonra `main` dalına gönderim yaptığınızda veya **Actions → Release APK → Run workflow** ile çalıştırdığınızda **`Aiream-v1.0.apk`** kalıcı anahtarınızla imzalanmış olarak ilgili çalıştırmanın **Artifacts** bölümünde indirilebilir hale gelir.
+Secrets tanımlanmamışsa workflow geçici bir anahtar ile imzalar (bu durumda güncellemeden önce cihazdaki eski uygulamayı kaldırmak gerekir).
+
+</details>
 
 ---
 
 <div align="center">
-  <sub>Aiream v1.0 · Hafif, reklamsız, tamamen cihazda çalışan Türkçe radyo deneyimi.</sub>
+  <sub>Aiream v1.0 · Hafif, reklamsız ve tamamen cihazda çalışan Türkçe radyo deneyimi.</sub>
 </div>
