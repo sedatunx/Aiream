@@ -1,0 +1,6 @@
+{
+  "name": "Aiream",
+  "description": "Hafif, hızlı ve Material 3 Expressive tasarımlı Türkçe radyo uygulaması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

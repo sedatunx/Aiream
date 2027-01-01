@@ -1,0 +1,134 @@
+name: Release APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_RUN_NUMBER: ${{ github.run_number }}
+      VERSION_NAME: 1.0.${{ github.run_number }}
+
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: JDK 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle 9.3.1 kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+
+      - name: İmzalama anahtarını hazırla
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "${GITHUB_WORKSPACE}/my-upload-key.jks"
+            echo "is_temp=false" >> "$GITHUB_OUTPUT"
+            echo "alias=$KEY_ALIAS" >> "$GITHUB_OUTPUT"
+            echo "KEYSTORE_PATH=${GITHUB_WORKSPACE}/my-upload-key.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "custom_alias=$( [ "$KEY_ALIAS" != "upload" ] && echo true || echo false )" >> "$GITHUB_OUTPUT"
+            if [ "$KEY_ALIAS" != "upload" ]; then
+              # Gradle build sırasında geçici alias kullan, ardından gerçek anahtarla apksigner ile imzala
+              cp "${GITHUB_WORKSPACE}/my-upload-key.jks" "${GITHUB_WORKSPACE}/user-release-key.jks"
+              rm -f "${GITHUB_WORKSPACE}/my-upload-key.jks"
+              keytool -genkeypair -v \
+                -keystore "${GITHUB_WORKSPACE}/my-upload-key.jks" \
+                -storepass "temp_build_pass_123" \
+                -keypass "temp_build_pass_123" \
+                -alias upload \
+                -keyalg RSA -keysize 2048 -validity 365 \
+                -dname "CN=AireamTempBuild, OU=Build, O=Aiream, C=TR"
+              echo "STORE_PASSWORD=temp_build_pass_123" >> "$GITHUB_ENV"
+              echo "KEY_PASSWORD=temp_build_pass_123" >> "$GITHUB_ENV"
+            fi
+          else
+            echo "is_temp=true" >> "$GITHUB_OUTPUT"
+            echo "custom_alias=false" >> "$GITHUB_OUTPUT"
+            keytool -genkeypair -v \
+              -keystore "${GITHUB_WORKSPACE}/my-upload-key.jks" \
+              -storepass "aiream_temp_store" \
+              -keypass "aiream_temp_key" \
+              -alias upload \
+              -keyalg RSA -keysize 2048 -validity 365 \
+              -dname "CN=AireamTemp, OU=Release, O=Aiream, C=TR"
+            echo "KEYSTORE_PATH=${GITHUB_WORKSPACE}/my-upload-key.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=aiream_temp_store" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=aiream_temp_key" >> "$GITHUB_ENV"
+          fi
+
+      - name: Release APK derle (R8)
+        run: gradle --no-daemon :app:assembleRelease
+
+      - name: APK dosyasını hazırla ve gerekiyorsa özel alias ile yeniden imzala
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          RAW_APK="app/build/outputs/apk/release/app-release.apk"
+          OUT_APK="Aiream-v${VERSION_NAME}.apk"
+          cp "$RAW_APK" "$OUT_APK"
+
+          if [ "${{ steps.signing.outputs.custom_alias }}" = "true" ]; then
+            APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n 1)"
+            "$APKSIGNER" sign \
+              --ks "${GITHUB_WORKSPACE}/user-release-key.jks" \
+              --ks-pass "pass:${KEYSTORE_PASSWORD}" \
+              --ks-key-alias "${KEY_ALIAS}" \
+              --key-pass "pass:${KEY_PASSWORD}" \
+              "$OUT_APK"
+            "$APKSIGNER" verify "$OUT_APK"
+          fi
+
+          rm -f "${GITHUB_WORKSPACE}/my-upload-key.jks" "${GITHUB_WORKSPACE}/user-release-key.jks"
+
+      - name: Release notunu oluştur
+        id: notes
+        run: |
+          if [ "${{ steps.signing.outputs.is_temp }}" = "true" ]; then
+            cat <<EOF > release_notes.md
+          ## Aiream v${VERSION_NAME}
+
+          İmzalı release APK (R8 küçültme ve optimizasyon etkin).
+
+          > **geçici imza: güncellemeden önce eski uygulamayı kaldırın**
+          EOF
+          else
+            cat <<EOF > release_notes.md
+          ## Aiream v${VERSION_NAME}
+
+          Kalıcı anahtar ile imzalanmış release APK (R8 küçültme ve optimizasyon etkin).
+          EOF
+          fi
+
+      - name: GitHub Release yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION_NAME }}
+          name: Aiream v${{ env.VERSION_NAME }}
+          body_path: release_notes.md
+          files: Aiream-v${{ env.VERSION_NAME }}.apk
+          fail_on_unmatched_files: true

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Single-color blob silhouette with carved-out play triangle using evenOdd -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M34.5,41.0 C38.5,33.5 47.0,32.5 54.0,36.8 C60.5,40.8 66.5,44.2 72.5,48.0 C78.5,51.8 79.0,60.2 72.2,64.8 C66.2,68.8 59.5,69.5 52.8,71.8 C46.0,74.2 38.2,78.5 31.8,75.0 C25.2,71.4 25.0,63.2 29.5,57.2 C33.0,52.6 31.2,47.0 34.5,41.0 Z M45.5,44.8 L59.1,53.0 C60.7,54.0 60.7,56.2 59.1,57.2 L45.5,65.4 C43.7,66.4 41.7,65.2 41.7,63.2 L41.7,47.0 C41.7,45.0 43.7,43.8 45.5,44.8 Z" />
+
+    <!-- Inner broadcast arc -->
+    <path
+        android:pathData="M62.5,35.8 A14.2,14.2 0 0 1 73.6,44.4"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent" />
+
+    <!-- Outer broadcast arc -->
+    <path
+        android:pathData="M64.0,28.8 A21.2,21.2 0 0 1 80.5,41.2"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.8"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent" />
+</vector>
