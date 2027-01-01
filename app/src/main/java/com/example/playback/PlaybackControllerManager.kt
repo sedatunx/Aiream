@@ -27,6 +27,7 @@ data class PlaybackSnapshot(
     val station: RadioStation? = null,
     val status: PlaybackStatus = PlaybackStatus.IDLE,
     val icyTitle: String? = null,
+    val streamQuality: String? = null,
     val errorText: String? = null,
     val queueSource: QueueSource = QueueSource.ALL,
     val queueLabel: String? = null,
@@ -104,6 +105,7 @@ class PlaybackControllerManager(private val context: Context) {
                 station = station,
                 status = PlaybackStatus.BUFFERING,
                 icyTitle = null,
+                streamQuality = null,
                 errorText = null,
                 queueSource = source,
                 queueLabel = queueLabel,
@@ -152,13 +154,27 @@ class PlaybackControllerManager(private val context: Context) {
 
     fun skipNext() {
         if (_state.value.queueSize <= 1) return
-        _state.update { it.copy(status = PlaybackStatus.BUFFERING, icyTitle = null, errorText = null) }
+        _state.update {
+            it.copy(
+                status = PlaybackStatus.BUFFERING,
+                icyTitle = null,
+                streamQuality = null,
+                errorText = null
+            )
+        }
         sendCommand(RadioPlaybackService.CMD_SKIP_NEXT, Bundle.EMPTY)
     }
 
     fun skipPrevious() {
         if (_state.value.queueSize <= 1) return
-        _state.update { it.copy(status = PlaybackStatus.BUFFERING, icyTitle = null, errorText = null) }
+        _state.update {
+            it.copy(
+                status = PlaybackStatus.BUFFERING,
+                icyTitle = null,
+                streamQuality = null,
+                errorText = null
+            )
+        }
         sendCommand(RadioPlaybackService.CMD_SKIP_PREVIOUS, Bundle.EMPTY)
     }
 
@@ -209,6 +225,7 @@ class PlaybackControllerManager(private val context: Context) {
                 station = RadioStation(name = name, streamUrl = url),
                 status = status,
                 icyTitle = extras.getString(RadioPlaybackService.EXTRA_ICY_TITLE),
+                streamQuality = extras.getString(RadioPlaybackService.EXTRA_STREAM_QUALITY),
                 errorText = errorText,
                 queueSource = QueueSource.fromKey(extras.getString(RadioPlaybackService.EXTRA_QUEUE_SOURCE)),
                 queueLabel = extras.getString(RadioPlaybackService.EXTRA_QUEUE_LABEL),

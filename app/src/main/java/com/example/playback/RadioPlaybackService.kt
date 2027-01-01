@@ -14,16 +14,19 @@ import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.metadata.icy.IcyHeaders
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -80,6 +83,8 @@ class RadioPlaybackService : MediaSessionService() {
     private var currentStation: RadioStation? = null
     private var resolvedStreamUrl: String? = null
     private var currentIcyTitle: String? = null
+    private var currentStreamQuality: String? = null
+    private var icyBitrateBps: Int = Format.NO_VALUE
     private var playbackErrorText: String? = null
 
     private var userPaused: Boolean = true
@@ -237,13 +242,22 @@ class RadioPlaybackService : MediaSessionService() {
             if (playbackState == Player.STATE_READY) {
                 retryCount = 0
                 playbackErrorText = null
+                updateStreamQuality()
             } else if (playbackState == Player.STATE_ENDED && !userPaused && exoPlayer.mediaItemCount > 0) {
                 scheduleRetryOrFail()
             }
             broadcastCustomState()
         }
 
+        override fun onTracksChanged(tracks: Tracks) {
+            if (exoPlayer.mediaItemCount == 0 || resolvedStreamUrl == null) return
+            if (updateStreamQuality()) {
+                broadcastCustomState()
+            }
+        }
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) updateStreamQuality()
             broadcastCustomState()
         }
 
@@ -256,17 +270,27 @@ class RadioPlaybackService : MediaSessionService() {
             if (exoPlayer.mediaItemCount == 0 || resolvedStreamUrl == null) return
             val station = currentStation ?: return
             if (exoPlayer.currentMediaItem?.mediaId != station.streamUrl) return
+            var changed = false
             for (i in 0 until metadata.length()) {
                 val entry = metadata.get(i)
-                if (entry is IcyInfo) {
-                    val title = entry.title?.trim()
-                    if (!title.isNullOrEmpty() && title != currentIcyTitle) {
-                        currentIcyTitle = title
-                        refreshSessionMetadata(station, title)
-                        broadcastCustomState()
+                when (entry) {
+                    is IcyInfo -> {
+                        val title = entry.title?.trim()
+                        if (!title.isNullOrEmpty() && title != currentIcyTitle) {
+                            currentIcyTitle = title
+                            refreshSessionMetadata(station, title)
+                            changed = true
+                        }
+                    }
+                    is IcyHeaders -> {
+                        if (entry.bitrate > 0 && entry.bitrate != icyBitrateBps) {
+                            icyBitrateBps = entry.bitrate
+                            if (updateStreamQuality()) changed = true
+                        }
                     }
                 }
             }
+            if (changed) broadcastCustomState()
         }
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
@@ -395,6 +419,8 @@ class RadioPlaybackService : MediaSessionService() {
                 preferencesRepository.saveLastStation(station.streamUrl, station.name)
             }
         }
+        currentStreamQuality = null
+        icyBitrateBps = Format.NO_VALUE
 
         // Immediately stop & clear previous station so old audio/state/errors
         // never bleed into the new station while resolving playlists.
@@ -547,6 +573,54 @@ class RadioPlaybackService : MediaSessionService() {
         }.getOrNull()
     }
 
+    private fun updateStreamQuality(): Boolean {
+        val format = exoPlayer.audioFormat
+        val codecLabel = when {
+            format == null -> null
+            format.codecs?.contains("mp4a.40.5", ignoreCase = true) == true ||
+                format.codecs?.contains("mp4a.40.29", ignoreCase = true) == true -> "HE-AAC"
+            format.sampleMimeType == MimeTypes.AUDIO_AAC -> "AAC"
+            format.sampleMimeType == MimeTypes.AUDIO_MPEG -> "MP3"
+            format.sampleMimeType == MimeTypes.AUDIO_OPUS -> "Opus"
+            format.sampleMimeType == MimeTypes.AUDIO_FLAC -> "FLAC"
+            format.sampleMimeType == MimeTypes.AUDIO_VORBIS -> "OGG"
+            format.sampleMimeType == MimeTypes.AUDIO_AC3 -> "AC3"
+            format.sampleMimeType == MimeTypes.AUDIO_E_AC3 -> "E-AC3"
+            else -> null
+        }
+
+        val rawBitrate = when {
+            format != null && format.bitrate > 0 -> format.bitrate
+            format != null && format.averageBitrate > 0 -> format.averageBitrate
+            format != null && format.peakBitrate > 0 -> format.peakBitrate
+            icyBitrateBps > 0 -> icyBitrateBps
+            else -> Format.NO_VALUE
+        }
+        val bitrateLabel = if (rawBitrate > 0) {
+            val kbps = (rawBitrate + 500) / 1000
+            if (kbps in 8..2000) "$kbps kbps" else null
+        } else {
+            null
+        }
+
+        val sampleRateLabel = if (format != null && format.sampleRate > 0) {
+            val sr = format.sampleRate
+            if (sr % 1000 == 0) {
+                "${sr / 1000} kHz"
+            } else {
+                String.format(java.util.Locale.US, "%.1f kHz", sr / 1000.0)
+            }
+        } else {
+            null
+        }
+
+        val parts = listOfNotNull(codecLabel, bitrateLabel, sampleRateLabel)
+        val newLabel = parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+        val changed = newLabel != currentStreamQuality
+        currentStreamQuality = newLabel
+        return changed
+    }
+
     private fun broadcastCustomState(forceBuffering: Boolean = false) {
         if (!::mediaSession.isInitialized) return
         val station = currentStation
@@ -556,6 +630,7 @@ class RadioPlaybackService : MediaSessionService() {
             putString(EXTRA_CURRENT_URL, station?.streamUrl)
             putString(EXTRA_CURRENT_NAME, station?.name)
             putString(EXTRA_ICY_TITLE, currentIcyTitle)
+            putString(EXTRA_STREAM_QUALITY, currentStreamQuality)
             putString(EXTRA_ERROR_TEXT, playbackErrorText)
             putString(EXTRA_QUEUE_SOURCE, queueSource.key)
             putString(EXTRA_QUEUE_LABEL, queueLabel)
@@ -652,6 +727,7 @@ class RadioPlaybackService : MediaSessionService() {
         const val EXTRA_CURRENT_URL = "current_url"
         const val EXTRA_CURRENT_NAME = "current_name"
         const val EXTRA_ICY_TITLE = "icy_title"
+        const val EXTRA_STREAM_QUALITY = "stream_quality"
         const val EXTRA_ERROR_TEXT = "error_text"
         const val EXTRA_USER_PAUSED = "user_paused"
         const val EXTRA_IS_BUFFERING = "is_buffering"

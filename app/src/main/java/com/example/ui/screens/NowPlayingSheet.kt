@@ -390,7 +390,29 @@ fun NowPlayingSheet(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(36.dp))
+                val qualityText = playback.streamQuality?.takeIf {
+                    it.isNotBlank() && playback.status == PlaybackStatus.PLAYING
+                }
+                if (qualityText != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = qualityText,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = androidx.compose.ui.unit.TextUnit(
+                                0.4f,
+                                androidx.compose.ui.unit.TextUnitType.Sp
+                            )
+                        ),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.62f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("now_playing_stream_quality")
+                    )
+                    Spacer(modifier = Modifier.height(28.dp))
+                } else {
+                    Spacer(modifier = Modifier.height(36.dp))
+                }
 
                 // Expressive transport controls
                 Row(
