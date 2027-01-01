@@ -30,9 +30,12 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -61,7 +64,14 @@ fun StationsScreen(
     onAddToPlaylist: (RadioStation) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val view = LocalView.current
     val listState = rememberLazyListState()
+
+    LaunchedEffect(Unit) {
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Expressive header
@@ -153,7 +163,13 @@ fun StationsScreen(
                 }
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+            keyboardActions = KeyboardActions(
+                onSearch = {
+                    keyboardController?.hide()
+                    focusManager.clearFocus(force = true)
+                    view.clearFocus()
+                }
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -234,7 +250,9 @@ fun StationsScreen(
                             isFavorite = station.streamUrl in favoriteUrls,
                             isOledMode = isOledMode,
                             onSelect = {
-                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                                focusManager.clearFocus(force = true)
+                                view.clearFocus()
                                 onStationSelect(station)
                             },
                             onToggleFavorite = { onToggleFavorite(station.streamUrl) },

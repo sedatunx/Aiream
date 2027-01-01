@@ -25,8 +25,8 @@ object PlaylistResolver {
         return path.endsWith(".m3u8") || lower.contains(".m3u8?")
     }
 
-    private fun isPlaylistFile(url: String): Boolean {
-        val lower = url.lowercase(Locale.ROOT)
+    fun isPlaylistFile(url: String): Boolean {
+        val lower = sanitizeStreamUrl(url).lowercase(Locale.ROOT)
         val path = lower.substringBefore('?').substringBefore('#')
         return path.endsWith(".pls") || path.endsWith(".m3u")
     }

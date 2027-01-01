@@ -36,7 +36,6 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.example.MainActivity
 import com.example.R
-import com.example.artwork.CoverArtGenerator
 import com.example.data.PreferencesRepository
 import com.example.data.RadioStation
 import com.google.common.util.concurrent.Futures
@@ -49,7 +48,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
-import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 
 enum class QueueSource(val key: String) {
@@ -88,6 +86,7 @@ class RadioPlaybackService : MediaSessionService() {
     private var playbackErrorText: String? = null
 
     private var userPaused: Boolean = true
+    private var isSwitchingStation: Boolean = false
     private var retryCount: Int = 0
     private var switchGeneration: Long = 0L
     private var retryJob: Job? = null
@@ -243,7 +242,12 @@ class RadioPlaybackService : MediaSessionService() {
                 retryCount = 0
                 playbackErrorText = null
                 updateStreamQuality()
-            } else if (playbackState == Player.STATE_ENDED && !userPaused && exoPlayer.mediaItemCount > 0) {
+            } else if (playbackState == Player.STATE_ENDED &&
+                !userPaused &&
+                !isSwitchingStation &&
+                resolvedStreamUrl != null &&
+                exoPlayer.mediaItemCount > 0
+            ) {
                 scheduleRetryOrFail()
             }
             broadcastCustomState()
@@ -262,7 +266,7 @@ class RadioPlaybackService : MediaSessionService() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            if (userPaused || exoPlayer.mediaItemCount == 0) return
+            if (userPaused || isSwitchingStation || resolvedStreamUrl == null || exoPlayer.mediaItemCount == 0) return
             scheduleRetryOrFail()
         }
 
@@ -422,22 +426,47 @@ class RadioPlaybackService : MediaSessionService() {
         currentStreamQuality = null
         icyBitrateBps = Format.NO_VALUE
 
-        // Immediately stop & clear previous station so old audio/state/errors
-        // never bleed into the new station while resolving playlists.
-        exoPlayer.playWhenReady = false
-        exoPlayer.stop()
-        exoPlayer.clearMediaItems()
+        val cleanUrl = PlaylistResolver.sanitizeStreamUrl(station.streamUrl)
+        isSwitchingStation = true
 
+        if (!PlaylistResolver.isPlaylistFile(cleanUrl)) {
+            // Direct stream (MP3/AAC/HLS): switch atomically in one frame without clearing
+            // media items or toggling playWhenReady=false so the notification never closes/reopens.
+            resolvedStreamUrl = cleanUrl
+            isSwitchingStation = false
+            runCatching {
+                val item = buildMediaItem(station, cleanUrl, currentIcyTitle)
+                exoPlayer.setMediaItem(item, /* resetPosition= */ true)
+                exoPlayer.prepare()
+                exoPlayer.playWhenReady = true
+            }.onFailure {
+                if (generation == switchGeneration && !userPaused) {
+                    scheduleRetryOrFail()
+                }
+            }
+            broadcastCustomState(forceBuffering = true)
+            return
+        }
+
+        // Playlist file (.pls/.m3u): stop old audio and swap in a metadata-only item immediately
+        // while keeping playWhenReady=true and the notification pinned in foreground.
+        exoPlayer.stop()
+        runCatching {
+            val placeholder = buildMetadataOnlyItem(station)
+            exoPlayer.setMediaItem(placeholder, /* resetPosition= */ true)
+            exoPlayer.playWhenReady = true
+        }
         broadcastCustomState(forceBuffering = true)
 
         prepareJob = serviceScope.launch {
-            val streamUrl = PlaylistResolver.resolve(station.streamUrl, okHttpClient)
+            val streamUrl = PlaylistResolver.resolve(cleanUrl, okHttpClient)
             if (generation != switchGeneration || userPaused) return@launch
             resolvedStreamUrl = streamUrl
+            isSwitchingStation = false
 
             runCatching {
                 val item = buildMediaItem(station, streamUrl, currentIcyTitle)
-                exoPlayer.setMediaItem(item)
+                exoPlayer.setMediaItem(item, /* resetPosition= */ true)
                 exoPlayer.prepare()
                 exoPlayer.playWhenReady = true
             }.onFailure {
@@ -452,6 +481,7 @@ class RadioPlaybackService : MediaSessionService() {
 
     private fun pausePlaybackByUser() {
         switchGeneration += 1
+        isSwitchingStation = false
         userPaused = true
         retryJob?.cancel()
         prepareJob?.cancel()
@@ -520,8 +550,24 @@ class RadioPlaybackService : MediaSessionService() {
         broadcastCustomState()
     }
 
+    private fun buildMetadataOnlyItem(station: RadioStation): MediaItem {
+        val subtitle = getString(R.string.status_buffering)
+        val metadata = MediaMetadata.Builder()
+            .setTitle(station.name)
+            .setArtist(subtitle)
+            .setDisplayTitle(station.name)
+            .setSubtitle(subtitle)
+            .setIsBrowsable(false)
+            .setIsPlayable(true)
+            .build()
+        return MediaItem.Builder()
+            .setMediaId(station.streamUrl)
+            .setUri(Uri.EMPTY)
+            .setMediaMetadata(metadata)
+            .build()
+    }
+
     private fun buildMediaItem(station: RadioStation, playableUrl: String, icyTitle: String?): MediaItem {
-        val artworkBytes = renderArtworkBytes(station)
         val displaySubtitle = if (!icyTitle.isNullOrBlank()) icyTitle else getString(R.string.app_name)
         val metadata = MediaMetadata.Builder()
             .setTitle(station.name)
@@ -530,11 +576,6 @@ class RadioPlaybackService : MediaSessionService() {
             .setSubtitle(displaySubtitle)
             .setIsBrowsable(false)
             .setIsPlayable(true)
-            .apply {
-                if (artworkBytes != null) {
-                    setArtworkData(artworkBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
-                }
-            }
             .build()
 
         val builder = MediaItem.Builder()
@@ -558,19 +599,6 @@ class RadioPlaybackService : MediaSessionService() {
                 exoPlayer.replaceMediaItem(0, updated)
             }
         }
-    }
-
-    private fun renderArtworkBytes(station: RadioStation): ByteArray? {
-        return runCatching {
-            val bitmap = CoverArtGenerator.getOrCreateBitmap(
-                streamUrl = station.streamUrl,
-                sizePx = 512
-            )
-            ByteArrayOutputStream().use { bos ->
-                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, bos)
-                bos.toByteArray()
-            }
-        }.getOrNull()
     }
 
     private fun updateStreamQuality(): Boolean {
@@ -675,6 +703,10 @@ class RadioPlaybackService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
         return if (::mediaSession.isInitialized) mediaSession else null
+    }
+
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        super.onUpdateNotification(session, startInForegroundRequired || isSwitchingStation)
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
