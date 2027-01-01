@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.artwork.ScallopedRosetteShape
 import com.example.artwork.StationCoverArt
 import com.example.data.RadioPlaylist
 import com.example.data.RadioStation
@@ -217,8 +218,8 @@ fun AddToPlaylistSheet(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(46.dp)
+                        .clip(ScallopedRosetteShape)
                 ) {
                     StationCoverArt(
                         stationName = station.name,
@@ -502,8 +503,8 @@ fun AddStationsToPlaylistSheet(
                         )
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .size(40.dp)
+                                .clip(ScallopedRosetteShape)
                         ) {
                             StationCoverArt(
                                 stationName = station.name,

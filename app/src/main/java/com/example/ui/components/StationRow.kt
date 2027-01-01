@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.artwork.ScallopedRosetteShape
 import com.example.artwork.StationCoverArt
 import com.example.data.RadioStation
 import com.example.playback.PlaybackStatus
@@ -84,8 +85,8 @@ fun StationRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .size(54.dp)
+                    .clip(ScallopedRosetteShape)
             ) {
                 StationCoverArt(
                     stationName = station.name,

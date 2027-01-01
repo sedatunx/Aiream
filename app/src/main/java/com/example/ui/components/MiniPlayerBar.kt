@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.artwork.ScallopedRosetteShape
 import com.example.artwork.StationCoverArt
 import com.example.playback.PlaybackSnapshot
 import com.example.playback.PlaybackStatus
@@ -100,8 +101,8 @@ fun MiniPlayerBar(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .size(50.dp)
+                    .clip(ScallopedRosetteShape)
             ) {
                 StationCoverArt(
                     stationName = station.name,
