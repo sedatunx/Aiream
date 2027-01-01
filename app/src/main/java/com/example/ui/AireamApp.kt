@@ -26,10 +26,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -65,13 +64,54 @@ import com.example.ui.theme.ThemeMode
 
 private enum class AireamTab(
     val labelRes: Int,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
+    val selectedIcon: ImageVector?,
+    val unselectedIcon: ImageVector?,
+    val selectedDrawable: Int?,
+    val unselectedDrawable: Int?,
     val tag: String
 ) {
-    STATIONS(R.string.tab_stations, Icons.Rounded.Radio, Icons.Outlined.Radio, "tab_stations"),
-    FAVORITES(R.string.tab_favorites, Icons.Rounded.Favorite, Icons.Outlined.FavoriteBorder, "tab_favorites"),
-    SETTINGS(R.string.tab_settings, Icons.Rounded.Settings, Icons.Outlined.Settings, "tab_settings")
+    STATIONS(
+        R.string.tab_stations,
+        null,
+        null,
+        R.drawable.ic_stream_play_filled,
+        R.drawable.ic_stream_play_outlined,
+        "tab_stations"
+    ),
+    FAVORITES(
+        R.string.tab_favorites,
+        Icons.Rounded.Favorite,
+        Icons.Outlined.FavoriteBorder,
+        null,
+        null,
+        "tab_favorites"
+    ),
+    SETTINGS(
+        R.string.tab_settings,
+        Icons.Rounded.Settings,
+        Icons.Outlined.Settings,
+        null,
+        null,
+        "tab_settings"
+    )
+}
+
+@Composable
+private fun TabNavIcon(tab: AireamTab, selected: Boolean) {
+    val label = stringResource(tab.labelRes)
+    val drawableRes = if (selected) tab.selectedDrawable else tab.unselectedDrawable
+    val vector = if (selected) tab.selectedIcon else tab.unselectedIcon
+    if (drawableRes != null) {
+        Icon(
+            painter = painterResource(drawableRes),
+            contentDescription = label
+        )
+    } else if (vector != null) {
+        Icon(
+            imageVector = vector,
+            contentDescription = label
+        )
+    }
 }
 
 @Composable
@@ -127,12 +167,7 @@ fun AireamApp(
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = { selectedTab = tab },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = stringResource(tab.labelRes)
-                                    )
-                                },
+                                icon = { TabNavIcon(tab = tab, selected = selected) },
                                 label = { Text(stringResource(tab.labelRes)) },
                                 modifier = Modifier.testTag(tab.tag)
                             )
@@ -197,12 +232,7 @@ fun AireamApp(
                                     NavigationBarItem(
                                         selected = selected,
                                         onClick = { selectedTab = tab },
-                                        icon = {
-                                            Icon(
-                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                contentDescription = stringResource(tab.labelRes)
-                                            )
-                                        },
+                                        icon = { TabNavIcon(tab = tab, selected = selected) },
                                         label = {
                                             Text(
                                                 text = stringResource(tab.labelRes),

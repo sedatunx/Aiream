@@ -72,14 +72,15 @@ jobs:
             echo "custom_alias=false" >> "$GITHUB_OUTPUT"
             keytool -genkeypair -v \
               -keystore "${GITHUB_WORKSPACE}/my-upload-key.jks" \
-              -storepass "aiream_temp_store" \
-              -keypass "aiream_temp_key" \
+              -storetype PKCS12 \
+              -storepass "aiream_temp_pass" \
+              -keypass "aiream_temp_pass" \
               -alias upload \
               -keyalg RSA -keysize 2048 -validity 365 \
               -dname "CN=AireamTemp, OU=Release, O=Aiream, C=TR"
             echo "KEYSTORE_PATH=${GITHUB_WORKSPACE}/my-upload-key.jks" >> "$GITHUB_ENV"
-            echo "STORE_PASSWORD=aiream_temp_store" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=aiream_temp_key" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=aiream_temp_pass" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=aiream_temp_pass" >> "$GITHUB_ENV"
           fi
 
       - name: Release APK derle (R8)
