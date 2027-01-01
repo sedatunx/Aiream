@@ -36,11 +36,7 @@ Material 3 Expressive tasarım diliyle Android için özenle geliştirildi.
 ## Ekran Görüntüleri
 
 <div align="center">
-
-| İstasyonlar | Oynatıcı | Favoriler & Listeler | Ayarlar |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/screen-stations.png" alt="İstasyonlar Ekranı" width="210" /> | <img src="docs/screen-player.png" alt="Tam Ekran Oynatıcı" width="210" /> | <img src="docs/screen-favorites.png" alt="Favoriler ve Özel Listeler" width="210" /> | <img src="docs/screen-settings.png" alt="Ayarlar ve Temalar" width="210" /> |
-
+  <img src="docs/screenshots.png" alt="Aiream Ekran Görüntüleri" width="100%" />
 </div>
 
 ---
