@@ -16,9 +16,8 @@ android {
     applicationId = "com.sedatunx.aiream"
     minSdk = 26
     targetSdk = 37
-    val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
-    versionCode = ciRunNumber ?: 1
-    versionName = if (ciRunNumber != null) "1.0.$ciRunNumber" else "1.0.0"
+    versionCode = 1
+    versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

@@ -57,4 +57,4 @@ Depoda **Settings → Secrets and variables → Actions → New repository secre
 | `KEY_ALIAS` | Anahtar takma adı (yukarıdaki örnekte `upload`) |
 | `KEY_PASSWORD` | Anahtar şifresi (genellikle keystore şifresiyle aynıdır) |
 
-Bu değerler eklendikten sonra `main` dalına gönderim yaptığınızda veya **Actions → Release APK → Run workflow** ile çalıştırdığınızda `Aiream-v1.0.<numara>.apk` kalıcı anahtarınızla imzalanmış olarak ilgili çalıştırmanın **Artifacts** bölümünde indirilebilir hale gelir.
+Bu değerler eklendikten sonra `main` dalına gönderim yaptığınızda veya **Actions → Release APK → Run workflow** ile çalıştırdığınızda `Aiream-v1.0.apk` kalıcı anahtarınızla imzalanmış olarak ilgili çalıştırmanın **Artifacts** bölümünde indirilebilir hale gelir.

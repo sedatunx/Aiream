@@ -16,9 +16,9 @@ import kotlin.math.sin
  */
 object ScallopedRosetteShape : Shape {
     private const val LOBES = 8
-    private const val SEGMENTS = 128
-    private const val BASE_RADIUS_RATIO = 0.445f
-    private const val AMPLITUDE_RATIO = 0.055f
+    private const val SEGMENTS = 160
+    private const val BASE_RADIUS_RATIO = 0.4677f
+    private const val AMPLITUDE_RATIO = 0.0323f
 
     override fun createOutline(
         size: Size,
