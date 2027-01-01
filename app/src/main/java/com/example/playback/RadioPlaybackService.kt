@@ -30,14 +30,17 @@ import androidx.media3.extractor.metadata.icy.IcyHeaders
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.example.MainActivity
 import com.example.R
+import com.example.artwork.CoverArtGenerator
 import com.example.data.PreferencesRepository
 import com.example.data.RadioStation
+import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
@@ -127,15 +130,48 @@ class RadioPlaybackService : MediaSessionService() {
         isNetworkAvailable = hasActiveInternet()
 
         createNotificationChannel()
-        setMediaNotificationProvider(
-            DefaultMediaNotificationProvider.Builder(this)
-                .setChannelId(CHANNEL_ID)
-                .setNotificationId(NOTIFICATION_ID)
-                .build()
-                .apply {
-                    setSmallIcon(R.drawable.ic_notification_radio)
-                }
-        )
+        val baseNotificationProvider = DefaultMediaNotificationProvider.Builder(this)
+            .setChannelId(CHANNEL_ID)
+            .setNotificationId(NOTIFICATION_ID)
+            .build()
+            .apply {
+                setSmallIcon(R.drawable.ic_notification_radio)
+            }
+        setMediaNotificationProvider(object : MediaNotification.Provider {
+            override fun createNotification(
+                mediaSession: MediaSession,
+                customLayout: ImmutableList<CommandButton>,
+                actionFactory: MediaNotification.ActionFactory,
+                onNotificationChangedCallback: MediaNotification.Provider.Callback
+            ): MediaNotification {
+                val base = baseNotificationProvider.createNotification(
+                    mediaSession,
+                    customLayout,
+                    actionFactory,
+                    onNotificationChangedCallback
+                )
+                val stationUrl = currentStation?.streamUrl ?: return base
+                val cover = runCatching {
+                    CoverArtGenerator.getOrCreateBitmap(
+                        streamUrl = stationUrl,
+                        sizePx = 256
+                    )
+                }.getOrNull() ?: return base
+                val updated = runCatching {
+                    android.app.Notification.Builder
+                        .recoverBuilder(this@RadioPlaybackService, base.notification)
+                        .setLargeIcon(cover)
+                        .build()
+                }.getOrDefault(base.notification)
+                return MediaNotification(base.notificationId, updated)
+            }
+
+            override fun handleCustomCommand(
+                session: MediaSession,
+                action: String,
+                extras: Bundle
+            ): Boolean = baseNotificationProvider.handleCustomCommand(session, action, extras)
+        })
 
         okHttpClient = OkHttpClient.Builder()
             .followRedirects(true)

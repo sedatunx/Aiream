@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -305,24 +306,24 @@ private fun FeaturedAireamColorTile(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(ScallopedRosetteShape)
-                    .background(Color(0xFF1B132B)),
+                    .background(Color(0xFF1D152C)),
                 contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    Color(0xFFFF5232),
-                                    Color(0xFFFFA43B)
+                if (selected) {
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        Color(0xFFFF5232),
+                                        Color(0xFFFFA43B)
+                                    )
                                 )
-                            )
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (selected) {
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = null,
@@ -330,6 +331,13 @@ private fun FeaturedAireamColorTile(
                             modifier = Modifier.size(16.dp)
                         )
                     }
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_stream_play_filled),
+                        contentDescription = null,
+                        tint = Color(0xFFFF6A38),
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
             }
             Spacer(modifier = Modifier.width(12.dp))
