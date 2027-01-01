@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -47,7 +49,6 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -157,26 +158,28 @@ fun NowPlayingSheet(
             .testTag("now_playing_screen"),
         color = Color.Transparent
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .background(bgBrush)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
+            val minContentHeight = maxHeight
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .widthIn(max = 520.dp)
-                    .align(Alignment.Center)
+                    .align(Alignment.TopCenter)
                     .verticalScroll(rememberScrollState())
+                    .heightIn(min = minContentHeight)
                     .padding(horizontal = 24.dp, vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
                 // Top bar
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = onDismiss,
@@ -193,58 +196,116 @@ fun NowPlayingSheet(
                     val queueLabel = when (playback.queueSource) {
                         QueueSource.FAVORITES -> stringResource(R.string.queue_favorites)
                         QueueSource.SEARCH -> stringResource(R.string.queue_search)
+                        QueueSource.PLAYLIST -> playback.queueLabel?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.queue_playlist)
                         QueueSource.ALL -> stringResource(R.string.queue_all)
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
-                        border = if (isOledMode) BorderStroke(0.75.dp, MaterialTheme.colorScheme.outline) else null
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = queueLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
+                            border = if (isOledMode) BorderStroke(0.75.dp, MaterialTheme.colorScheme.outline) else null
+                        ) {
+                            Text(
+                                text = queueLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            )
+                        }
                     }
 
-                    IconButton(
-                        onClick = { showSleepDialog = true },
-                        modifier = Modifier.testTag("now_playing_sleep_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Bedtime,
-                            contentDescription = stringResource(R.string.sleep_timer),
-                            tint = if (isTimerActive) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onBackground
-                            },
-                            modifier = Modifier.size(24.dp)
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (isTimerActive) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable { showSleepDialog = true }
+                                    .padding(horizontal = 8.dp)
+                                    .testTag("now_playing_sleep_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Bedtime,
+                                    contentDescription = stringResource(R.string.sleep_timer),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Text(
+                                    text = formatRemaining(remainingMs),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1
+                                )
+                            }
+                        } else {
+                            IconButton(
+                                onClick = { showSleepDialog = true },
+                                modifier = Modifier.testTag("now_playing_sleep_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Bedtime,
+                                    contentDescription = stringResource(R.string.sleep_timer),
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
+
+                        IconButton(
+                            onClick = onToggleFavorite,
+                            modifier = Modifier.testTag("now_playing_favorite")
+                        ) {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                contentDescription = stringResource(
+                                    if (isFavorite) R.string.remove_favorite else R.string.add_favorite
+                                ),
+                                tint = if (isFavorite) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onBackground
+                                },
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(22.dp))
-
-                // Large expressive cover art
-                Box(
+                // Unified centered player cluster: Cover + Info + Controls
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth(0.86f)
-                        .aspectRatio(1f)
-                        .graphicsLayer {
-                            scaleX = artScale
-                            scaleY = artScale
-                        }
-                        .shadow(
-                            elevation = if (isOledMode) 0.dp else 18.dp,
-                            shape = RoundedCornerShape(artCorner),
-                            ambientColor = coverSpec.accentA,
-                            spotColor = coverSpec.accentB
-                        )
-                        .clip(RoundedCornerShape(artCorner))
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    // Large expressive cover art
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.84f)
+                            .aspectRatio(1f)
+                            .graphicsLayer {
+                                scaleX = artScale
+                                scaleY = artScale
+                            }
+                            .shadow(
+                                elevation = if (isOledMode) 0.dp else 18.dp,
+                                shape = RoundedCornerShape(artCorner),
+                                ambientColor = coverSpec.accentA,
+                                spotColor = coverSpec.accentB
+                            )
+                            .clip(RoundedCornerShape(artCorner))
+                    ) {
                     StationCoverArt(
                         stationName = station.name,
                         streamUrl = station.streamUrl
@@ -338,7 +399,7 @@ fun NowPlayingSheet(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(34.dp))
+                Spacer(modifier = Modifier.height(36.dp))
 
                 // Expressive transport controls
                 Row(
@@ -374,26 +435,24 @@ fun NowPlayingSheet(
                             .size(88.dp)
                             .testTag("now_playing_play_pause")
                     ) {
+                        val showPause = playback.status == PlaybackStatus.PLAYING ||
+                            playback.status == PlaybackStatus.BUFFERING
                         AnimatedContent(
-                            targetState = playback.status,
+                            targetState = showPause,
                             transitionSpec = {
                                 fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) togetherWith
                                     fadeOut(spring(stiffness = Spring.StiffnessMedium))
                             },
                             label = "now_playing_transport"
-                        ) { st ->
-                            when (st) {
-                                PlaybackStatus.BUFFERING -> CircularProgressIndicator(
-                                    modifier = Modifier.size(34.dp),
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    strokeWidth = 3.dp
-                                )
-                                PlaybackStatus.PLAYING -> Icon(
+                        ) { active ->
+                            if (active) {
+                                Icon(
                                     imageVector = Icons.Rounded.Pause,
                                     contentDescription = stringResource(R.string.pause),
                                     modifier = Modifier.size(44.dp)
                                 )
-                                else -> Icon(
+                            } else {
+                                Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
                                     contentDescription = stringResource(R.string.play),
                                     modifier = Modifier.size(48.dp)
@@ -419,55 +478,6 @@ fun NowPlayingSheet(
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(30.dp))
-
-                // Secondary actions row: Favorite + Sleep timer
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FilledTonalButton(
-                        onClick = onToggleFavorite,
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("now_playing_favorite")
-                    ) {
-                        Icon(
-                            imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                            contentDescription = null,
-                            tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(
-                                if (isFavorite) R.string.remove_favorite else R.string.add_favorite
-                            ),
-                            maxLines = 1
-                        )
-                    }
-
-                    FilledTonalButton(
-                        onClick = { showSleepDialog = true },
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("now_playing_timer_chip")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Bedtime,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (isTimerActive) formatRemaining(remainingMs) else stringResource(R.string.sleep_timer),
-                            maxLines = 1
-                        )
-                    }
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.PreferencesRepository
+import com.example.data.RadioPlaylist
 import com.example.data.RadioStation
 import com.example.data.StationRepository
 import com.example.data.UserPreferences
@@ -97,6 +98,7 @@ class AireamViewModel(application: Application) : AndroidViewModel(application) 
         val (queue, source) = when (fromTab) {
             QueueSource.FAVORITES -> state.favoriteStations to QueueSource.FAVORITES
             QueueSource.SEARCH -> state.filteredStations to QueueSource.SEARCH
+            QueueSource.PLAYLIST -> state.allStations to QueueSource.ALL
             QueueSource.ALL -> {
                 if (state.searchQuery.isNotBlank()) {
                     state.filteredStations to QueueSource.SEARCH
@@ -106,6 +108,18 @@ class AireamViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
         playbackManager.playFromQueue(station, queue, source)
+    }
+
+    fun playFromPlaylist(station: RadioStation, playlist: RadioPlaylist) {
+        val stationMap = uiState.value.allStations.associateBy { it.streamUrl }
+        val playlistStations = playlist.stationUrls.mapNotNull { stationMap[it] }
+        if (playlistStations.isEmpty()) return
+        playbackManager.playFromQueue(
+            station = station,
+            queue = playlistStations,
+            source = QueueSource.PLAYLIST,
+            queueLabel = playlist.name
+        )
     }
 
     fun togglePlayPause() {
@@ -127,6 +141,42 @@ class AireamViewModel(application: Application) : AndroidViewModel(application) 
     fun toggleFavorite(streamUrl: String) {
         viewModelScope.launch {
             preferencesRepository.toggleFavorite(streamUrl)
+        }
+    }
+
+    fun createPlaylist(name: String, initialStationUrl: String? = null) {
+        viewModelScope.launch {
+            preferencesRepository.createPlaylist(name, initialStationUrl)
+        }
+    }
+
+    fun renamePlaylist(playlistId: String, newName: String) {
+        viewModelScope.launch {
+            preferencesRepository.renamePlaylist(playlistId, newName)
+        }
+    }
+
+    fun deletePlaylist(playlistId: String) {
+        viewModelScope.launch {
+            preferencesRepository.deletePlaylist(playlistId)
+        }
+    }
+
+    fun setStationPlaylists(streamUrl: String, selectedPlaylistIds: Set<String>) {
+        viewModelScope.launch {
+            preferencesRepository.setStationPlaylists(streamUrl, selectedPlaylistIds)
+        }
+    }
+
+    fun setPlaylistStations(playlistId: String, stationUrls: Set<String>) {
+        viewModelScope.launch {
+            preferencesRepository.setPlaylistStations(playlistId, stationUrls)
+        }
+    }
+
+    fun removeStationFromPlaylist(playlistId: String, streamUrl: String) {
+        viewModelScope.launch {
+            preferencesRepository.removeStationFromPlaylist(playlistId, streamUrl)
         }
     }
 

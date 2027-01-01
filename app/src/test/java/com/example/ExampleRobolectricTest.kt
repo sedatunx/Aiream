@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.artwork.CoverArtGenerator
 import com.example.artwork.CoverPatternFamily
+import com.example.data.PlaylistCodec
+import com.example.data.RadioPlaylist
 import com.example.data.StationRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -49,5 +51,30 @@ class ExampleRobolectricTest {
     assertEquals(512, bitmap.width)
     assertEquals(512, bitmap.height)
     assertTrue(!bitmap.isRecycled)
+  }
+
+  @Test
+  fun `playlist codec preserves order, deduplicates urls, and handles invalid json`() {
+    val input = listOf(
+      RadioPlaylist(
+        id = "p1",
+        name = "Yolculuk",
+        stationUrls = listOf("https://a.example/s1", "https://b.example/s2", "https://a.example/s1")
+      ),
+      RadioPlaylist(
+        id = "p2",
+        name = "Gece",
+        stationUrls = emptyList()
+      )
+    )
+    val encoded = PlaylistCodec.encode(input)
+    val decoded = PlaylistCodec.decode(encoded)
+    assertEquals(2, decoded.size)
+    assertEquals("Yolculuk", decoded[0].name)
+    assertEquals(listOf("https://a.example/s1", "https://b.example/s2"), decoded[0].stationUrls)
+    assertEquals("Gece", decoded[1].name)
+    assertTrue(decoded[1].stationUrls.isEmpty())
+    assertTrue(PlaylistCodec.decode("not-json").isEmpty())
+    assertTrue(PlaylistCodec.decode(null).isEmpty())
   }
 }

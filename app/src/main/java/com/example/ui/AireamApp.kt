@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -36,6 +38,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -54,7 +58,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.R
+import com.example.data.RadioStation
 import com.example.playback.QueueSource
+import com.example.ui.components.AddToPlaylistSheet
 import com.example.ui.components.MiniPlayerBar
 import com.example.ui.screens.FavoritesScreen
 import com.example.ui.screens.NowPlayingSheet
@@ -122,6 +128,7 @@ fun AireamApp(
     var selectedTab by rememberSaveable { mutableStateOf(AireamTab.STATIONS) }
     var isFullPlayerOpen by rememberSaveable { mutableStateOf(false) }
     var askedNotificationOnce by rememberSaveable { mutableStateOf(false) }
+    var playlistTargetStation by remember { mutableStateOf<RadioStation?>(null) }
 
     val context = LocalContext.current
     val notificationLauncher = rememberLauncherForActivityResult(
@@ -147,7 +154,10 @@ fun AireamApp(
     val isOled = uiState.preferences.themeMode == ThemeMode.OLED
     val hasMiniPlayer = uiState.playback.station != null
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val bottomChromeColor = if (isOled) Color.Black else MaterialTheme.colorScheme.surfaceContainerLow
+    val screenBgColor = if (isOled) Color.Black else MaterialTheme.colorScheme.background
+
+    Box(modifier = Modifier.fillMaxSize().background(screenBgColor)) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 600.dp
 
@@ -155,10 +165,11 @@ fun AireamApp(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
+                        .background(bottomChromeColor)
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                 ) {
                     NavigationRail(
-                        containerColor = if (isOled) Color.Black else MaterialTheme.colorScheme.surfaceContainerLow,
+                        containerColor = bottomChromeColor,
                         modifier = Modifier.fillMaxHeight()
                     ) {
                         Spacer(modifier = Modifier.weight(1f))
@@ -175,40 +186,34 @@ fun AireamApp(
                         Spacer(modifier = Modifier.weight(1f))
                     }
 
-                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                        val contentBottom = PaddingValues(bottom = if (hasMiniPlayer) 84.dp else 0.dp)
-                        TabContent(
-                            selectedTab = selectedTab,
-                            uiState = uiState,
-                            isOled = isOled,
-                            bottomPadding = contentBottom,
-                            viewModel = viewModel,
-                            onBeforePlay = ensureNotificationPermission
-                        )
-
-                        if (hasMiniPlayer) {
-                            MiniPlayerBar(
-                                playback = uiState.playback,
-                                isOledMode = isOled,
-                                onOpenFullPlayer = { isFullPlayerOpen = true },
-                                onTogglePlayPause = {
-                                    ensureNotificationPermission()
-                                    viewModel.togglePlayPause()
-                                },
-                                modifier = Modifier.align(Alignment.BottomCenter)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .background(screenBgColor)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .clipToBounds()
+                        ) {
+                            TabContent(
+                                selectedTab = selectedTab,
+                                uiState = uiState,
+                                isOled = isOled,
+                                bottomPadding = PaddingValues(0.dp),
+                                viewModel = viewModel,
+                                onBeforePlay = ensureNotificationPermission,
+                                onAddToPlaylist = { playlistTargetStation = it }
                             )
                         }
-                    }
-                }
-            } else {
-                Scaffold(
-                    containerColor = if (isOled) Color.Black else MaterialTheme.colorScheme.background,
-                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                    bottomBar = {
-                        Column(
-                            modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
-                        ) {
-                            if (hasMiniPlayer) {
+
+                        if (hasMiniPlayer) {
+                            Surface(
+                                color = bottomChromeColor,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
                                 MiniPlayerBar(
                                     playback = uiState.playback,
                                     isOledMode = isOled,
@@ -219,28 +224,55 @@ fun AireamApp(
                                     }
                                 )
                             }
-                            NavigationBar(
-                                containerColor = if (isOled) {
-                                    Color.Black
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainerLow
-                                },
-                                tonalElevation = if (isOled) 0.dp else 2.dp
+                        }
+                    }
+                }
+            } else {
+                Scaffold(
+                    containerColor = screenBgColor,
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                    bottomBar = {
+                        Surface(
+                            color = bottomChromeColor,
+                            tonalElevation = 0.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .windowInsetsPadding(WindowInsets.navigationBars)
                             ) {
-                                AireamTab.entries.forEach { tab ->
-                                    val selected = selectedTab == tab
-                                    NavigationBarItem(
-                                        selected = selected,
-                                        onClick = { selectedTab = tab },
-                                        icon = { TabNavIcon(tab = tab, selected = selected) },
-                                        label = {
-                                            Text(
-                                                text = stringResource(tab.labelRes),
-                                                maxLines = 1
-                                            )
-                                        },
-                                        modifier = Modifier.testTag(tab.tag)
+                                if (hasMiniPlayer) {
+                                    MiniPlayerBar(
+                                        playback = uiState.playback,
+                                        isOledMode = isOled,
+                                        onOpenFullPlayer = { isFullPlayerOpen = true },
+                                        onTogglePlayPause = {
+                                            ensureNotificationPermission()
+                                            viewModel.togglePlayPause()
+                                        }
                                     )
+                                }
+                                NavigationBar(
+                                    containerColor = bottomChromeColor,
+                                    tonalElevation = 0.dp,
+                                    windowInsets = WindowInsets(0, 0, 0, 0)
+                                ) {
+                                    AireamTab.entries.forEach { tab ->
+                                        val selected = selectedTab == tab
+                                        NavigationBarItem(
+                                            selected = selected,
+                                            onClick = { selectedTab = tab },
+                                            icon = { TabNavIcon(tab = tab, selected = selected) },
+                                            label = {
+                                                Text(
+                                                    text = stringResource(tab.labelRes),
+                                                    maxLines = 1
+                                                )
+                                            },
+                                            modifier = Modifier.testTag(tab.tag)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -250,14 +282,17 @@ fun AireamApp(
                         modifier = Modifier
                             .fillMaxSize()
                             .statusBarsPadding()
+                            .padding(bottom = innerPadding.calculateBottomPadding())
+                            .clipToBounds()
                     ) {
                         TabContent(
                             selectedTab = selectedTab,
                             uiState = uiState,
                             isOled = isOled,
-                            bottomPadding = innerPadding,
+                            bottomPadding = PaddingValues(0.dp),
                             viewModel = viewModel,
-                            onBeforePlay = ensureNotificationPermission
+                            onBeforePlay = ensureNotificationPermission,
+                            onAddToPlaylist = { playlistTargetStation = it }
                         )
                     }
                 }
@@ -288,6 +323,21 @@ fun AireamApp(
                 onSetSleepTimer = viewModel::setSleepTimer
             )
         }
+
+        playlistTargetStation?.let { station ->
+            AddToPlaylistSheet(
+                station = station,
+                playlists = uiState.preferences.playlists,
+                isOledMode = isOled,
+                onSave = { selectedIds ->
+                    viewModel.setStationPlaylists(station.streamUrl, selectedIds)
+                },
+                onCreatePlaylist = { name ->
+                    viewModel.createPlaylist(name, initialStationUrl = station.streamUrl)
+                },
+                onDismiss = { playlistTargetStation = null }
+            )
+        }
     }
 }
 
@@ -298,7 +348,8 @@ private fun TabContent(
     isOled: Boolean,
     bottomPadding: PaddingValues,
     viewModel: AireamViewModel,
-    onBeforePlay: () -> Unit
+    onBeforePlay: () -> Unit,
+    onAddToPlaylist: (RadioStation) -> Unit
 ) {
     when (selectedTab) {
         AireamTab.STATIONS -> StationsScreen(
@@ -316,11 +367,15 @@ private fun TabContent(
                 onBeforePlay()
                 viewModel.playStation(station, QueueSource.ALL)
             },
-            onToggleFavorite = viewModel::toggleFavorite
+            onToggleFavorite = viewModel::toggleFavorite,
+            onAddToPlaylist = onAddToPlaylist
         )
 
         AireamTab.FAVORITES -> FavoritesScreen(
+            allStations = uiState.allStations,
             favoriteStations = uiState.favoriteStations,
+            favoriteUrls = uiState.preferences.favoriteUrls,
+            playlists = uiState.preferences.playlists,
             activeStationUrl = uiState.playback.station?.streamUrl,
             playbackStatus = uiState.playback.status,
             isOledMode = isOled,
@@ -329,13 +384,21 @@ private fun TabContent(
                 onBeforePlay()
                 viewModel.playStation(station, QueueSource.FAVORITES)
             },
-            onToggleFavorite = viewModel::toggleFavorite
+            onPlaylistStationSelect = { station, playlist ->
+                onBeforePlay()
+                viewModel.playFromPlaylist(station, playlist)
+            },
+            onToggleFavorite = viewModel::toggleFavorite,
+            onAddToPlaylist = onAddToPlaylist,
+            onCreatePlaylist = { name -> viewModel.createPlaylist(name) },
+            onRenamePlaylist = viewModel::renamePlaylist,
+            onDeletePlaylist = viewModel::deletePlaylist,
+            onSetPlaylistStations = viewModel::setPlaylistStations
         )
 
         AireamTab.SETTINGS -> SettingsScreen(
             themeMode = uiState.preferences.themeMode,
             accentColor = uiState.preferences.accentColor,
-            totalStationsCount = uiState.allStations.size,
             bottomPadding = bottomPadding,
             onThemeModeChange = viewModel::setThemeMode,
             onAccentColorChange = viewModel::setAccentColor

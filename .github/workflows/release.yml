@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-release:
@@ -109,30 +109,10 @@ jobs:
 
           rm -f "${GITHUB_WORKSPACE}/my-upload-key.jks" "${GITHUB_WORKSPACE}/user-release-key.jks"
 
-      - name: Release notunu oluştur
-        id: notes
-        run: |
-          if [ "${{ steps.signing.outputs.is_temp }}" = "true" ]; then
-            cat <<EOF > release_notes.md
-          ## Aiream v${VERSION_NAME}
-
-          İmzalı release APK (R8 küçültme ve optimizasyon etkin).
-
-          > **geçici imza: güncellemeden önce eski uygulamayı kaldırın**
-          EOF
-          else
-            cat <<EOF > release_notes.md
-          ## Aiream v${VERSION_NAME}
-
-          Kalıcı anahtar ile imzalanmış release APK (R8 küçültme ve optimizasyon etkin).
-          EOF
-          fi
-
-      - name: GitHub Release yayınla
-        uses: softprops/action-gh-release@v2
+      - name: APK dosyasını yükle
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: v${{ env.VERSION_NAME }}
-          name: Aiream v${{ env.VERSION_NAME }}
-          body_path: release_notes.md
-          files: Aiream-v${{ env.VERSION_NAME }}.apk
-          fail_on_unmatched_files: true
+          name: Aiream-v${{ env.VERSION_NAME }}
+          path: Aiream-v${{ env.VERSION_NAME }}.apk
+          if-no-files-found: error
+          retention-days: 1

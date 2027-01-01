@@ -57,7 +57,8 @@ fun StationsScreen(
     bottomPadding: PaddingValues,
     onSearchQueryChange: (String) -> Unit,
     onStationSelect: (RadioStation) -> Unit,
-    onToggleFavorite: (String) -> Unit
+    onToggleFavorite: (String) -> Unit,
+    onAddToPlaylist: (RadioStation) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
@@ -236,7 +237,8 @@ fun StationsScreen(
                                 focusManager.clearFocus()
                                 onStationSelect(station)
                             },
-                            onToggleFavorite = { onToggleFavorite(station.streamUrl) }
+                            onToggleFavorite = { onToggleFavorite(station.streamUrl) },
+                            onAddToPlaylist = { onAddToPlaylist(station) }
                         )
                     }
                 }

@@ -52,7 +52,8 @@ import java.util.concurrent.TimeUnit
 enum class QueueSource(val key: String) {
     ALL("all"),
     SEARCH("search"),
-    FAVORITES("favorites");
+    FAVORITES("favorites"),
+    PLAYLIST("playlist");
 
     companion object {
         fun fromKey(key: String?): QueueSource =
@@ -74,6 +75,7 @@ class RadioPlaybackService : MediaSessionService() {
     private var queue: List<RadioStation> = emptyList()
     private var currentIndex: Int = -1
     private var queueSource: QueueSource = QueueSource.ALL
+    private var queueLabel: String? = null
 
     private var currentStation: RadioStation? = null
     private var resolvedStreamUrl: String? = null
@@ -82,6 +84,7 @@ class RadioPlaybackService : MediaSessionService() {
 
     private var userPaused: Boolean = true
     private var retryCount: Int = 0
+    private var switchGeneration: Long = 0L
     private var retryJob: Job? = null
     private var prepareJob: Job? = null
     private var sleepTimerJob: Job? = null
@@ -172,6 +175,10 @@ class RadioPlaybackService : MediaSessionService() {
                     .build()
             }
 
+            override fun hasNextMediaItem(): Boolean = queue.size > 1
+
+            override fun hasPreviousMediaItem(): Boolean = queue.size > 1
+
             override fun isCommandAvailable(command: Int): Boolean {
                 return when (command) {
                     Player.COMMAND_SEEK_TO_NEXT,
@@ -230,7 +237,7 @@ class RadioPlaybackService : MediaSessionService() {
             if (playbackState == Player.STATE_READY) {
                 retryCount = 0
                 playbackErrorText = null
-            } else if (playbackState == Player.STATE_ENDED && !userPaused) {
+            } else if (playbackState == Player.STATE_ENDED && !userPaused && exoPlayer.mediaItemCount > 0) {
                 scheduleRetryOrFail()
             }
             broadcastCustomState()
@@ -241,18 +248,21 @@ class RadioPlaybackService : MediaSessionService() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            if (userPaused) return
+            if (userPaused || exoPlayer.mediaItemCount == 0) return
             scheduleRetryOrFail()
         }
 
         override fun onMetadata(metadata: androidx.media3.common.Metadata) {
+            if (exoPlayer.mediaItemCount == 0 || resolvedStreamUrl == null) return
+            val station = currentStation ?: return
+            if (exoPlayer.currentMediaItem?.mediaId != station.streamUrl) return
             for (i in 0 until metadata.length()) {
                 val entry = metadata.get(i)
                 if (entry is IcyInfo) {
                     val title = entry.title?.trim()
                     if (!title.isNullOrEmpty() && title != currentIcyTitle) {
                         currentIcyTitle = title
-                        currentStation?.let { refreshSessionMetadata(it, title) }
+                        refreshSessionMetadata(station, title)
                         broadcastCustomState()
                     }
                 }
@@ -260,8 +270,10 @@ class RadioPlaybackService : MediaSessionService() {
         }
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
-            val candidate = mediaMetadata.title?.toString()?.trim()
+            if (exoPlayer.mediaItemCount == 0 || resolvedStreamUrl == null) return
             val station = currentStation ?: return
+            if (exoPlayer.currentMediaItem?.mediaId != station.streamUrl) return
+            val candidate = mediaMetadata.title?.toString()?.trim()
             if (!candidate.isNullOrEmpty() &&
                 candidate != station.name &&
                 candidate != currentIcyTitle
@@ -284,6 +296,8 @@ class RadioPlaybackService : MediaSessionService() {
                 .add(SessionCommand(CMD_RESUME_LIVE, Bundle.EMPTY))
                 .add(SessionCommand(CMD_SYNC_STATE, Bundle.EMPTY))
                 .add(SessionCommand(CMD_SET_QUEUE_ONLY, Bundle.EMPTY))
+                .add(SessionCommand(CMD_SKIP_NEXT, Bundle.EMPTY))
+                .add(SessionCommand(CMD_SKIP_PREVIOUS, Bundle.EMPTY))
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(sessionCommands)
@@ -307,11 +321,13 @@ class RadioPlaybackService : MediaSessionService() {
                     val urls = args.getStringArrayList(EXTRA_QUEUE_URLS) ?: arrayListOf()
                     val index = args.getInt(EXTRA_STATION_INDEX, 0)
                     val source = QueueSource.fromKey(args.getString(EXTRA_QUEUE_SOURCE))
+                    val label = args.getString(EXTRA_QUEUE_LABEL)
                     if (names.size == urls.size && names.isNotEmpty()) {
                         queue = names.indices.map { i ->
                             RadioStation(name = names[i], streamUrl = urls[i])
                         }
                         queueSource = source
+                        queueLabel = label
                         currentIndex = index.coerceIn(0, queue.lastIndex)
                         startStation(queue[currentIndex], isRetry = false)
                     }
@@ -321,12 +337,14 @@ class RadioPlaybackService : MediaSessionService() {
                     val names = args.getStringArrayList(EXTRA_QUEUE_NAMES) ?: arrayListOf()
                     val urls = args.getStringArrayList(EXTRA_QUEUE_URLS) ?: arrayListOf()
                     val source = QueueSource.fromKey(args.getString(EXTRA_QUEUE_SOURCE))
+                    val label = args.getString(EXTRA_QUEUE_LABEL)
                     val targetUrl = args.getString(EXTRA_TARGET_URL)
                     if (names.size == urls.size && names.isNotEmpty()) {
                         queue = names.indices.map { i ->
                             RadioStation(name = names[i], streamUrl = urls[i])
                         }
                         queueSource = source
+                        queueLabel = label
                         if (targetUrl != null) {
                             val foundIdx = queue.indexOfFirst { it.streamUrl == targetUrl }
                             if (foundIdx >= 0) currentIndex = foundIdx
@@ -344,6 +362,14 @@ class RadioPlaybackService : MediaSessionService() {
                     resumeLiveOrStart()
                 }
 
+                CMD_SKIP_NEXT -> {
+                    playNextStation()
+                }
+
+                CMD_SKIP_PREVIOUS -> {
+                    playPreviousStation()
+                }
+
                 CMD_SYNC_STATE -> {
                     broadcastCustomState()
                 }
@@ -355,8 +381,10 @@ class RadioPlaybackService : MediaSessionService() {
     private fun startStation(station: RadioStation, isRetry: Boolean) {
         prepareJob?.cancel()
         retryJob?.cancel()
+        val generation = ++switchGeneration
 
         currentStation = station
+        resolvedStreamUrl = null
         userPaused = false
         playbackErrorText = null
 
@@ -368,23 +396,36 @@ class RadioPlaybackService : MediaSessionService() {
             }
         }
 
-        // Update metadata right away with station name + deterministic 512x512 cover art
+        // Immediately stop & clear previous station so old audio/state/errors
+        // never bleed into the new station while resolving playlists.
+        exoPlayer.playWhenReady = false
+        exoPlayer.stop()
+        exoPlayer.clearMediaItems()
+
         broadcastCustomState(forceBuffering = true)
 
         prepareJob = serviceScope.launch {
             val streamUrl = PlaylistResolver.resolve(station.streamUrl, okHttpClient)
+            if (generation != switchGeneration || userPaused) return@launch
             resolvedStreamUrl = streamUrl
 
-            val item = buildMediaItem(station, streamUrl, currentIcyTitle)
-            exoPlayer.stop()
-            exoPlayer.setMediaItem(item)
-            exoPlayer.prepare()
-            exoPlayer.playWhenReady = true
+            runCatching {
+                val item = buildMediaItem(station, streamUrl, currentIcyTitle)
+                exoPlayer.setMediaItem(item)
+                exoPlayer.prepare()
+                exoPlayer.playWhenReady = true
+            }.onFailure {
+                if (generation == switchGeneration && !userPaused) {
+                    scheduleRetryOrFail()
+                }
+                return@launch
+            }
             broadcastCustomState(forceBuffering = true)
         }
     }
 
     private fun pausePlaybackByUser() {
+        switchGeneration += 1
         userPaused = true
         retryJob?.cancel()
         prepareJob?.cancel()
@@ -416,18 +457,20 @@ class RadioPlaybackService : MediaSessionService() {
 
     private fun scheduleRetryOrFail() {
         val station = currentStation ?: return
+        val generation = switchGeneration
         retryJob?.cancel()
         if (retryCount < MAX_RETRIES) {
             retryCount += 1
             retryJob = serviceScope.launch {
                 delay(RETRY_DELAY_MS)
-                if (!userPaused && currentStation?.streamUrl == station.streamUrl) {
+                if (generation == switchGeneration && !userPaused && currentStation?.streamUrl == station.streamUrl) {
                     startStation(station, isRetry = true)
                 }
             }
             broadcastCustomState(forceBuffering = true)
         } else {
             playbackErrorText = getString(R.string.status_error)
+            exoPlayer.playWhenReady = false
             exoPlayer.stop()
             broadcastCustomState()
         }
@@ -481,10 +524,13 @@ class RadioPlaybackService : MediaSessionService() {
     }
 
     private fun refreshSessionMetadata(station: RadioStation, icyTitle: String?) {
-        val playableUrl = resolvedStreamUrl ?: station.streamUrl
-        if (exoPlayer.mediaItemCount > 0) {
-            val updated = buildMediaItem(station, playableUrl, icyTitle)
-            exoPlayer.replaceMediaItem(0, updated)
+        if (currentStation?.streamUrl != station.streamUrl) return
+        val playableUrl = resolvedStreamUrl ?: return
+        if (exoPlayer.mediaItemCount > 0 && exoPlayer.currentMediaItem?.mediaId == station.streamUrl) {
+            runCatching {
+                val updated = buildMediaItem(station, playableUrl, icyTitle)
+                exoPlayer.replaceMediaItem(0, updated)
+            }
         }
     }
 
@@ -512,6 +558,7 @@ class RadioPlaybackService : MediaSessionService() {
             putString(EXTRA_ICY_TITLE, currentIcyTitle)
             putString(EXTRA_ERROR_TEXT, playbackErrorText)
             putString(EXTRA_QUEUE_SOURCE, queueSource.key)
+            putString(EXTRA_QUEUE_LABEL, queueLabel)
             putInt(EXTRA_STATION_INDEX, currentIndex)
             putInt(EXTRA_QUEUE_SIZE, queue.size)
             putBoolean(EXTRA_USER_PAUSED, userPaused)
@@ -590,12 +637,15 @@ class RadioPlaybackService : MediaSessionService() {
         const val CMD_RESUME_LIVE = "com.sedatunx.aiream.RESUME_LIVE"
         const val CMD_SYNC_STATE = "com.sedatunx.aiream.SYNC_STATE"
         const val CMD_SET_QUEUE_ONLY = "com.sedatunx.aiream.SET_QUEUE_ONLY"
+        const val CMD_SKIP_NEXT = "com.sedatunx.aiream.SKIP_NEXT"
+        const val CMD_SKIP_PREVIOUS = "com.sedatunx.aiream.SKIP_PREVIOUS"
 
         const val EXTRA_QUEUE_NAMES = "queue_names"
         const val EXTRA_QUEUE_URLS = "queue_urls"
         const val EXTRA_STATION_INDEX = "station_index"
         const val EXTRA_QUEUE_SIZE = "queue_size"
         const val EXTRA_QUEUE_SOURCE = "queue_source"
+        const val EXTRA_QUEUE_LABEL = "queue_label"
         const val EXTRA_TARGET_URL = "target_url"
         const val EXTRA_SLEEP_MINUTES = "sleep_minutes"
 

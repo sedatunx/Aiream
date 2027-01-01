@@ -46,4 +46,24 @@
     <string name="notification_channel_name">Radyo Yayını</string>
     <string name="notification_channel_desc">Arka planda çalışan canlı radyo kontrolleri</string>
     <string name="stations_count_format">%1$d istasyon</string>
+    <string name="queue_playlist">Çalma listesi</string>
+    <string name="playlist_new">Yeni liste</string>
+    <string name="playlist_create_title">Yeni liste oluştur</string>
+    <string name="playlist_rename_title">Listeyi yeniden adlandır</string>
+    <string name="playlist_name_hint">Örn. Yolculuk, Haber, Gece…</string>
+    <string name="playlist_create">Oluştur</string>
+    <string name="playlist_save">Kaydet</string>
+    <string name="playlist_cancel">Vazgeç</string>
+    <string name="playlist_delete">Sil</string>
+    <string name="playlist_delete_title">Liste silinsin mi?</string>
+    <string name="playlist_delete_desc">\"%1$s\" listesi silinecek. İstasyonlar uygulamadan silinmez.</string>
+    <string name="playlist_rename">Yeniden adlandır</string>
+    <string name="playlist_play">Listeyi çal</string>
+    <string name="playlist_add_to">Listeye ekle</string>
+    <string name="playlist_add_stations">İstasyon ekle</string>
+    <string name="playlist_remove_station">Listeden çıkar</string>
+    <string name="playlist_empty_title">Bu liste henüz boş</string>
+    <string name="playlist_empty_subtitle">İstasyonları buraya ekleyerek kendi grubunu oluşturabilirsin.</string>
+    <string name="playlist_no_lists_hint">Henüz özel bir listen yok. Yukarıdan oluşturabilirsin.</string>
+    <string name="playlist_selected_count">%1$d seçili</string>
 </resources>

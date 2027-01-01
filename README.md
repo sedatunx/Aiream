@@ -15,9 +15,9 @@ Hafif, hızlı, reklamsız ve Material 3 Expressive tasarımlı Türkçe Android
 
 ## GitHub Actions ile Kalıcı İmzalı Release APK Üretimi
 
-`main` dalına her gönderimde `.github/workflows/release.yml` otomatik olarak **R8 ile küçültülmüş imzalı release APK** üretir ve `v1.0.<numara>` etiketiyle GitHub Releases altında yayınlar.
+`main` dalına her gönderimde `.github/workflows/release.yml` otomatik olarak **R8 ile küçültülmüş imzalı release APK** üretir ve **Actions** sekmesindeki ilgili çalıştırmanın **Artifacts** bölümüne yükler.
 
-Secrets tanımlanmamışsa workflow geçici bir anahtar üretip imzalar ve Release notuna *"geçici imza: güncellemeden önce eski uygulamayı kaldırın"* uyarısını ekler. Güncellemelerin üzerine kurulabilmesi için kalıcı bir imzalama anahtarı oluşturun:
+Secrets tanımlanmamışsa workflow geçici bir anahtar üretip imzalar (güncellemeden önce eski uygulamayı kaldırmanız gerekir). APK artifact'i 1 gün saklanır. Güncellemelerin üzerine kurulabilmesi için kalıcı bir imzalama anahtarı oluşturun:
 
 ### 1. Kalıcı keystore oluşturun
 
@@ -57,4 +57,4 @@ Depoda **Settings → Secrets and variables → Actions → New repository secre
 | `KEY_ALIAS` | Anahtar takma adı (yukarıdaki örnekte `upload`) |
 | `KEY_PASSWORD` | Anahtar şifresi (genellikle keystore şifresiyle aynıdır) |
 
-Bu değerler eklendikten sonra `main` dalına gönderim yaptığınızda veya **Actions → Release APK → Run workflow** ile çalıştırdığınızda `Aiream-v1.0.<numara>.apk` kalıcı anahtarınızla imzalanmış olarak yayınlanır.
+Bu değerler eklendikten sonra `main` dalına gönderim yaptığınızda veya **Actions → Release APK → Run workflow** ile çalıştırdığınızda `Aiream-v1.0.<numara>.apk` kalıcı anahtarınızla imzalanmış olarak ilgili çalıştırmanın **Artifacts** bölümünde indirilebilir hale gelir.

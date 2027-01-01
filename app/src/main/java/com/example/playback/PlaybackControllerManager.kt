@@ -29,6 +29,7 @@ data class PlaybackSnapshot(
     val icyTitle: String? = null,
     val errorText: String? = null,
     val queueSource: QueueSource = QueueSource.ALL,
+    val queueLabel: String? = null,
     val queueIndex: Int = -1,
     val queueSize: Int = 0,
     val sleepTimerEndMs: Long = 0L
@@ -88,7 +89,12 @@ class PlaybackControllerManager(private val context: Context) {
         }
     }
 
-    fun playFromQueue(station: RadioStation, queue: List<RadioStation>, source: QueueSource) {
+    fun playFromQueue(
+        station: RadioStation,
+        queue: List<RadioStation>,
+        source: QueueSource,
+        queueLabel: String? = null
+    ) {
         val index = queue.indexOfFirst { it.streamUrl == station.streamUrl }.coerceAtLeast(0)
         val effectiveQueue = if (queue.isNotEmpty()) queue else listOf(station)
 
@@ -100,6 +106,7 @@ class PlaybackControllerManager(private val context: Context) {
                 icyTitle = null,
                 errorText = null,
                 queueSource = source,
+                queueLabel = queueLabel,
                 queueIndex = index,
                 queueSize = effectiveQueue.size
             )
@@ -116,6 +123,7 @@ class PlaybackControllerManager(private val context: Context) {
             )
             putInt(RadioPlaybackService.EXTRA_STATION_INDEX, index)
             putString(RadioPlaybackService.EXTRA_QUEUE_SOURCE, source.key)
+            putString(RadioPlaybackService.EXTRA_QUEUE_LABEL, queueLabel)
         }
         sendCommand(RadioPlaybackService.CMD_PLAY_STATION, args)
     }
@@ -143,17 +151,15 @@ class PlaybackControllerManager(private val context: Context) {
     }
 
     fun skipNext() {
-        val mc = controller ?: return
-        if (mc.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT) || _state.value.queueSize > 1) {
-            mc.seekToNext()
-        }
+        if (_state.value.queueSize <= 1) return
+        _state.update { it.copy(status = PlaybackStatus.BUFFERING, icyTitle = null, errorText = null) }
+        sendCommand(RadioPlaybackService.CMD_SKIP_NEXT, Bundle.EMPTY)
     }
 
     fun skipPrevious() {
-        val mc = controller ?: return
-        if (mc.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS) || _state.value.queueSize > 1) {
-            mc.seekToPrevious()
-        }
+        if (_state.value.queueSize <= 1) return
+        _state.update { it.copy(status = PlaybackStatus.BUFFERING, icyTitle = null, errorText = null) }
+        sendCommand(RadioPlaybackService.CMD_SKIP_PREVIOUS, Bundle.EMPTY)
     }
 
     fun setSleepTimer(minutes: Int) {
@@ -188,11 +194,11 @@ class PlaybackControllerManager(private val context: Context) {
         val errorText = extras.getString(RadioPlaybackService.EXTRA_ERROR_TEXT)
         val userPaused = extras.getBoolean(RadioPlaybackService.EXTRA_USER_PAUSED, true)
         val isBuffering = extras.getBoolean(RadioPlaybackService.EXTRA_IS_BUFFERING, false)
-        val isPlaying = extras.getBoolean(RadioPlaybackService.EXTRA_IS_PLAYING, false) || mc.isPlaying
+        val isPlaying = extras.getBoolean(RadioPlaybackService.EXTRA_IS_PLAYING, false)
 
         val status = when {
             !errorText.isNullOrBlank() -> PlaybackStatus.ERROR
-            isPlaying -> PlaybackStatus.PLAYING
+            isPlaying && !userPaused -> PlaybackStatus.PLAYING
             isBuffering && !userPaused -> PlaybackStatus.BUFFERING
             userPaused -> PlaybackStatus.PAUSED
             else -> PlaybackStatus.IDLE
@@ -205,6 +211,7 @@ class PlaybackControllerManager(private val context: Context) {
                 icyTitle = extras.getString(RadioPlaybackService.EXTRA_ICY_TITLE),
                 errorText = errorText,
                 queueSource = QueueSource.fromKey(extras.getString(RadioPlaybackService.EXTRA_QUEUE_SOURCE)),
+                queueLabel = extras.getString(RadioPlaybackService.EXTRA_QUEUE_LABEL),
                 queueIndex = extras.getInt(RadioPlaybackService.EXTRA_STATION_INDEX, -1),
                 queueSize = extras.getInt(RadioPlaybackService.EXTRA_QUEUE_SIZE, 0),
                 sleepTimerEndMs = extras.getLong(RadioPlaybackService.EXTRA_SLEEP_END_MS, 0L)
