@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.artwork.ScallopedRosetteShape
 import com.example.ui.theme.AccentColor
 import com.example.ui.theme.ThemeMode
 
@@ -119,6 +120,17 @@ fun SettingsScreen(
             SettingsCard(isOled = isOled) {
                 SectionLabel(text = stringResource(R.string.settings_color_theme))
                 Spacer(modifier = Modifier.height(12.dp))
+
+                // Featured logo-matched Aiream theme
+                FeaturedAireamColorTile(
+                    selected = accentColor == AccentColor.AIREAM,
+                    onClick = { onAccentColorChange(AccentColor.AIREAM) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("accent_${AccentColor.AIREAM.key}")
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
 
                 val colorOptions = buildList {
                     add(AccentColor.PURPLE to R.string.color_purple)
@@ -257,6 +269,90 @@ private fun ThemeModeTile(
                 color = contentColor,
                 maxLines = 1
             )
+        }
+    }
+}
+
+@Composable
+private fun FeaturedAireamColorTile(
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        border = if (selected) {
+            BorderStroke(1.6.dp, MaterialTheme.colorScheme.primary)
+        } else {
+            null
+        },
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(ScallopedRosetteShape)
+                    .background(Color(0xFF1B132B)),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(0xFFFF5232),
+                                    Color(0xFFFFA43B)
+                                )
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (selected) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.color_aiream),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+                )
+                Text(
+                    text = stringResource(R.string.color_aiream_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
         }
     }
 }

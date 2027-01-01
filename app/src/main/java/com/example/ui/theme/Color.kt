@@ -15,6 +15,7 @@ enum class ThemeMode(val key: String) {
 }
 
 enum class AccentColor(val key: String, val swatch: Color) {
+    AIREAM("aiream", Color(0xFFFF5232)),
     PURPLE("purple", Color(0xFF9C27F5)),
     BLUE("blue", Color(0xFF2979FF)),
     GREEN("green", Color(0xFF00B87C)),
@@ -24,7 +25,7 @@ enum class AccentColor(val key: String, val swatch: Color) {
 
     companion object {
         fun fromKey(key: String?): AccentColor =
-            entries.firstOrNull { it.key == key } ?: PURPLE
+            entries.firstOrNull { it.key == key } ?: AIREAM
     }
 }
 
@@ -37,7 +38,26 @@ val OledSurfaceHighest = Color(0xFF22222B)
 val OledOutline = Color(0xFF2E2E3A)
 val OledOutlineVariant = Color(0xFF1D1D26)
 
-// Purple (Default - matches Aiream logo)
+// Aiream Logo Theme (Default - Concept 02: Gece Mürdümü, Canlı Mercan, Günbatımı Turuncu, Açık Lavanta)
+val AireamLightPrimary = Color(0xFFE03E22)
+val AireamLightOnPrimary = Color(0xFFFFFFFF)
+val AireamLightPrimaryContainer = Color(0xFFFFDBD2)
+val AireamLightOnPrimaryContainer = Color(0xFF400A00)
+val AireamLightSecondary = Color(0xFFD9720C)
+val AireamLightSecondaryContainer = Color(0xFFF1EDFF)
+val AireamLightOnSecondaryContainer = Color(0xFF1B132B)
+val AireamLightTertiary = Color(0xFF6B48A8)
+
+val AireamDarkPrimary = Color(0xFFFF7A59)
+val AireamDarkOnPrimary = Color(0xFF3F0B00)
+val AireamDarkPrimaryContainer = Color(0xFF5A1D12)
+val AireamDarkOnPrimaryContainer = Color(0xFFFFDBD2)
+val AireamDarkSecondary = Color(0xFFFFB661)
+val AireamDarkSecondaryContainer = Color(0xFF4A2E52)
+val AireamDarkOnSecondaryContainer = Color(0xFFF1EDFF)
+val AireamDarkTertiary = Color(0xFFCBB8FF)
+
+// Purple
 val PurpleLightPrimary = Color(0xFF7B1FD6)
 val PurpleLightOnPrimary = Color(0xFFFFFFFF)
 val PurpleLightPrimaryContainer = Color(0xFFF1DAFF)

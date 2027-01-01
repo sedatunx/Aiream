@@ -35,6 +35,30 @@ val AireamShapes = Shapes(
 )
 
 private fun buildLightScheme(accent: AccentColor): ColorScheme = when (accent) {
+    AccentColor.AIREAM -> lightColorScheme(
+        primary = AireamLightPrimary,
+        onPrimary = AireamLightOnPrimary,
+        primaryContainer = AireamLightPrimaryContainer,
+        onPrimaryContainer = AireamLightOnPrimaryContainer,
+        secondary = AireamLightSecondary,
+        onSecondary = Color.White,
+        secondaryContainer = AireamLightSecondaryContainer,
+        onSecondaryContainer = AireamLightOnSecondaryContainer,
+        tertiary = AireamLightTertiary,
+        background = Color(0xFFF9F7FF),
+        onBackground = Color(0xFF1B132B),
+        surface = Color(0xFFF9F7FF),
+        onSurface = Color(0xFF1B132B),
+        surfaceVariant = Color(0xFFEDE8F9),
+        onSurfaceVariant = Color(0xFF4B3F61),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFF4F0FD),
+        surfaceContainer = Color(0xFFF1EDFF),
+        surfaceContainerHigh = Color(0xFFE8E1F8),
+        surfaceContainerHighest = Color(0xFFDFD6F2),
+        outline = Color(0xFF7A6D91),
+        outlineVariant = Color(0xFFCEC3E3)
+    )
     AccentColor.PURPLE, AccentColor.DYNAMIC -> lightColorScheme(
         primary = PurpleLightPrimary,
         onPrimary = PurpleLightOnPrimary,
@@ -154,6 +178,30 @@ private fun buildLightScheme(accent: AccentColor): ColorScheme = when (accent) {
 }
 
 private fun buildDarkScheme(accent: AccentColor): ColorScheme = when (accent) {
+    AccentColor.AIREAM -> darkColorScheme(
+        primary = AireamDarkPrimary,
+        onPrimary = AireamDarkOnPrimary,
+        primaryContainer = AireamDarkPrimaryContainer,
+        onPrimaryContainer = AireamDarkOnPrimaryContainer,
+        secondary = AireamDarkSecondary,
+        onSecondary = Color(0xFF472800),
+        secondaryContainer = AireamDarkSecondaryContainer,
+        onSecondaryContainer = AireamDarkOnSecondaryContainer,
+        tertiary = AireamDarkTertiary,
+        background = Color(0xFF150E22),
+        onBackground = Color(0xFFF1EDFF),
+        surface = Color(0xFF150E22),
+        onSurface = Color(0xFFF1EDFF),
+        surfaceVariant = Color(0xFF281D3D),
+        onSurfaceVariant = Color(0xFFCBBFE0),
+        surfaceContainerLowest = Color(0xFF0E0918),
+        surfaceContainerLow = Color(0xFF1B132B),
+        surfaceContainer = Color(0xFF231836),
+        surfaceContainerHigh = Color(0xFF2D2044),
+        surfaceContainerHighest = Color(0xFF382952),
+        outline = Color(0xFF8E7FA8),
+        outlineVariant = Color(0xFF46375E)
+    )
     AccentColor.PURPLE, AccentColor.DYNAMIC -> darkColorScheme(
         primary = PurpleDarkPrimary,
         onPrimary = PurpleDarkOnPrimary,
@@ -291,7 +339,7 @@ private fun ColorScheme.asOledBlack(): ColorScheme = copy(
 @Composable
 fun AireamTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    accentColor: AccentColor = AccentColor.PURPLE,
+    accentColor: AccentColor = AccentColor.AIREAM,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current

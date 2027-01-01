@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.artwork.CoverArtGenerator
 import com.example.artwork.StationCoverArt
+import com.example.ui.components.AmbientPlayerBackdrop
 import com.example.playback.PlaybackSnapshot
 import com.example.playback.PlaybackStatus
 import com.example.playback.QueueSource
@@ -133,37 +134,27 @@ fun NowPlayingSheet(
         label = "play_shape"
     )
 
-    val bgBrush = if (isOledMode) {
-        Brush.verticalGradient(
-            colors = listOf(
-                coverSpec.bgEnd.copy(alpha = 0.34f),
-                Color.Black,
-                Color.Black
-            )
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(
-                coverSpec.bgEnd.copy(alpha = 0.28f),
-                MaterialTheme.colorScheme.background,
-                MaterialTheme.colorScheme.background
-            )
-        )
-    }
+    val baseBgColor = if (isOledMode) Color.Black else MaterialTheme.colorScheme.background
 
     Surface(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(baseBgColor)
             .testTag("now_playing_screen"),
         color = Color.Transparent
     ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(bgBrush)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            AmbientPlayerBackdrop(
+                coverSpec = coverSpec,
+                baseColor = baseBgColor,
+                isOledMode = isOledMode,
+                modifier = Modifier.fillMaxSize()
+            )
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+            ) {
             val minContentHeight = maxHeight
             Column(
                 modifier = Modifier
@@ -481,6 +472,7 @@ fun NowPlayingSheet(
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
+            }
             }
         }
     }

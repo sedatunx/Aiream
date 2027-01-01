@@ -21,7 +21,7 @@ data class UserPreferences(
     val favoriteUrls: Set<String> = emptySet(),
     val playlists: List<RadioPlaylist> = emptyList(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val accentColor: AccentColor = AccentColor.PURPLE,
+    val accentColor: AccentColor = AccentColor.AIREAM,
     val lastStationUrl: String? = null,
     val lastStationName: String? = null
 )

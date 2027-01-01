@@ -34,6 +34,8 @@
     <string name="settings_theme_dark">Koyu</string>
     <string name="settings_theme_oled">OLED Siyah</string>
     <string name="settings_color_theme">Renk teması</string>
+    <string name="color_aiream">Aiream</string>
+    <string name="color_aiream_hint">Gece mürdümü, mercan ve gün batımı tonları</string>
     <string name="color_purple">Mor</string>
     <string name="color_blue">Mavi</string>
     <string name="color_green">Yeşil</string>
