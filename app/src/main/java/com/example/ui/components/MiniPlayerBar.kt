@@ -106,7 +106,8 @@ fun MiniPlayerBar(
             ) {
                 StationCoverArt(
                     stationName = station.name,
-                    streamUrl = station.streamUrl
+                    streamUrl = station.streamUrl,
+                    showRosetteRim = true
                 )
             }
 

@@ -223,7 +223,8 @@ fun AddToPlaylistSheet(
                 ) {
                     StationCoverArt(
                         stationName = station.name,
-                        streamUrl = station.streamUrl
+                        streamUrl = station.streamUrl,
+                        showRosetteRim = true
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
@@ -508,7 +509,8 @@ fun AddStationsToPlaylistSheet(
                         ) {
                             StationCoverArt(
                                 stationName = station.name,
-                                streamUrl = station.streamUrl
+                                streamUrl = station.streamUrl,
+                                showRosetteRim = true
                             )
                         }
                         Spacer(modifier = Modifier.width(12.dp))
